@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+<title>大人请点餐 🥕</title>
+<style id="appcss">
+  :root{
+    --primary:#ff6b2c; --primary-deep:#e85a19; --primary-light:#fff0e8;
+    --carrot:#ff7b35; --carrot-light:#ffe4d4; --bg:#fef9f5;
+    --text:#3d2f1e; --text-weak:#9a8878; --line:#f0e2d6; --card:#ffffff;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;}
+  #app{max-width:720px;margin:0 auto;padding:0 14px 40px;}
+  .topbar{position:sticky;top:0;z-index:10;background:linear-gradient(135deg,var(--primary),var(--carrot));
+    color:#fff;padding:16px 14px 14px;border-radius:0 0 18px 18px;box-shadow:0 4px 14px rgba(255,107,44,.25);}
+  .brand{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:800;}
+  .brand .logo{width:38px;height:38px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 2px 6px rgba(0,0,0,.12);}
+  .sub{font-size:12px;opacity:.92;margin-top:4px;font-weight:500;}
+  .nav{display:flex;gap:8px;margin-top:12px;}
+  .nav button{flex:1;border:none;border-radius:12px;padding:9px 0;font-size:14px;font-weight:700;cursor:pointer;
+    background:rgba(255,255,255,.22);color:#fff;transition:.15s;}
+  .nav button.active{background:#fff;color:var(--primary-deep);}
+  .tabs{display:flex;gap:8px;overflow-x:auto;padding:12px 0 4px;}
+  .tabs .tab{flex:0 0 auto;border:1px solid var(--line);background:var(--card);color:var(--text);
+    border-radius:999px;padding:7px 14px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;}
+  .tabs .tab.active{background:var(--primary);border-color:var(--primary);color:#fff;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:12px;
+    display:flex;gap:12px;align-items:center;box-shadow:0 2px 8px rgba(180,120,80,.06);}
+  .thumb{width:64px;height:64px;border-radius:12px;background:var(--primary-light);flex:0 0 auto;
+    display:flex;align-items:center;justify-content:center;font-size:30px;object-fit:cover;overflow:hidden;}
+  .thumb img{width:100%;height:100%;object-fit:cover;}
+  .info{flex:1;min-width:0;}
+  .info .name{font-weight:700;font-size:15px;display:flex;align-items:center;gap:6px;}
+  .info .desc{font-size:12px;color:var(--text-weak);margin-top:3px;line-height:1.4;
+    overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}
+  .info .cat{font-size:11px;color:var(--primary-deep);margin-top:4px;}
+  .ops{display:flex;flex-direction:column;gap:6px;}
+  .ops button{border:1px solid var(--line);background:#fff;color:var(--text);border-radius:9px;
+    padding:5px 10px;font-size:12px;cursor:pointer;}
+  .ops .del{color:#d9534f;border-color:#f3d2cf;}
+  .stepper{display:flex;align-items:center;gap:10px;}
+  .stepper button{width:32px;height:32px;border-radius:50%;border:none;background:var(--primary);color:#fff;
+    font-size:18px;font-weight:700;cursor:pointer;line-height:1;}
+  .stepper .qty{min-width:22px;text-align:center;font-weight:700;font-size:16px;}
+  .fab{position:fixed;right:16px;bottom:18px;z-index:20;display:flex;flex-direction:column;gap:10px;align-items:flex-end;}
+  .fab button{border:none;border-radius:999px;padding:13px 18px;font-size:15px;font-weight:800;cursor:pointer;
+    box-shadow:0 6px 18px rgba(255,107,44,.35);}
+  .fab .add{background:var(--primary);color:#fff;}
+  .fab .export{background:#fff;color:var(--primary-deep);border:1px solid var(--primary);}
+  .fab .order{background:var(--primary-deep);color:#fff;}
+  .empty{text-align:center;color:var(--text-weak);padding:50px 0;font-size:14px;}
+  .hero{background:var(--primary-light);border:1px dashed var(--carrot);border-radius:14px;padding:12px 14px;
+    font-size:12.5px;color:var(--primary-deep);line-height:1.6;margin:12px 0;}
+  /* modal */
+  .mask{position:fixed;inset:0;background:rgba(60,40,20,.45);display:flex;align-items:flex-end;z-index:50;}
+  .sheet{background:#fff;width:100%;border-radius:18px 18px 0 0;padding:18px 16px 22px;max-height:88vh;overflow:auto;}
+  .sheet h3{margin:0 0 14px;font-size:17px;color:var(--primary-deep);}
+  .field{margin-bottom:14px;}
+  .field label{display:block;font-size:13px;font-weight:700;margin-bottom:6px;color:var(--text);}
+  .field input[type=text],.field textarea{width:100%;border:1px solid var(--line);border-radius:10px;
+    padding:10px 12px;font-size:14px;font-family:inherit;color:var(--text);background:#fffdfb;}
+  .field textarea{resize:vertical;min-height:60px;}
+  .emoji-row{display:flex;flex-wrap:wrap;gap:6px;}
+  .emoji-row span{border:1px solid var(--line);border-radius:10px;padding:6px 9px;font-size:20px;cursor:pointer;background:#fff;}
+  .emoji-row span.on{background:var(--primary);border-color:var(--primary);}
+  .cat-row{display:flex;flex-wrap:wrap;gap:8px;}
+  .cat-row span{border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:13px;cursor:pointer;background:#fff;}
+  .cat-row span.on{background:var(--primary);border-color:var(--primary);color:#fff;}
+  .upload{border:1px dashed var(--carrot);border-radius:12px;padding:14px;text-align:center;color:var(--primary-deep);
+    cursor:pointer;background:var(--primary-light);font-size:13px;}
+  .upload img{width:100%;max-height:160px;object-fit:cover;border-radius:8px;margin-top:8px;}
+  .sheet-ops{display:flex;gap:10px;margin-top:8px;}
+  .sheet-ops button{flex:1;border:none;border-radius:12px;padding:12px 0;font-size:15px;font-weight:800;cursor:pointer;}
+  .sheet-ops .save{background:var(--primary);color:#fff;}
+  .sheet-ops .cancel{background:#f1ece6;color:var(--text);}
+  .toast{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);background:rgba(40,28,16,.9);color:#fff;
+    padding:12px 18px;border-radius:12px;font-size:14px;z-index:99;max-width:80%;text-align:center;}
+  .orderbar{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 14px;
+    display:flex;align-items:center;gap:12px;z-index:15;}
+  .orderbar .cnt{font-weight:800;color:var(--primary-deep);}
+  .orderbar button{margin-left:auto;border:none;background:var(--primary);color:#fff;border-radius:12px;
+    padding:11px 20px;font-weight:800;font-size:15px;cursor:pointer;}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+var CATEGORIES=[
+  {key:'meat',name:'肉食快乐',emoji:'🥩'},
+  {key:'veg',name:'清爽绿叶',emoji:'🥬'},
+  {key:'soup',name:'冒泡暖汤',emoji:'🍲'},
+  {key:'staple',name:'饱腹主食',emoji:'🍚'}
+];
+var STORE_KEY='daren_recipes_v1';
+var OWNER='胡萝卜大人';
+
+function seed(){
+  return [
+    {id:'r1',name:'红烧肉',emoji:'🥩',desc:'肥而不腻，入口即化',category:'meat',image:''},
+    {id:'r2',name:'可乐鸡翅',emoji:'🍗',desc:'甜鲜入味，孩子最爱',category:'meat',image:''},
+    {id:'r3',name:'清炒时蔬',emoji:'🥬',desc:'当季绿叶菜，清爽解腻',category:'veg',image:''},
+    {id:'r4',name:'凉拌黄瓜',emoji:'🥗',desc:'蒜香脆爽，开胃首选',category:'veg',image:''},
+    {id:'r5',name:'番茄蛋汤',emoji:'🍲',desc:'酸甜暖胃，一口回魂',category:'soup',image:''},
+    {id:'r6',name:'紫菜蛋花汤',emoji:'🍲',desc:'鲜掉眉毛的快手汤',category:'soup',image:''},
+    {id:'r7',name:'米饭',emoji:'🍚',desc:'粒粒分明，管饱',category:'staple',image:''},
+    {id:'r8',name:'葱油拌面',emoji:'🍜',desc:'葱香扑鼻，简单满足',category:'staple',image:''},
+    {id:'r9',name:'蛋炒饭',emoji:'🍳',desc:'金黄喷香，宵夜神器',category:'staple',image:''},
+    {id:'r10',name:'排骨玉米汤',emoji:'🌽',desc:'清甜滋补，炖足火候',category:'soup',image:''}
+  ];
+}
+function getRecipes(){
+  try{var s=localStorage.getItem(STORE_KEY);if(s)return JSON.parse(s);}catch(e){}
+  var d=seed();localStorage.setItem(STORE_KEY,JSON.stringify(d));return d;
+}
+function saveRecipes(list){localStorage.setItem(STORE_KEY,JSON.stringify(list));}
+function genId(){return 'r'+Date.now().toString(36)+Math.floor(Math.random()*1000).toString(36);}
+function catOf(key){var c=CATEGORIES.filter(function(x){return x.key===key;})[0];return c?c:null;}
+function esc(s){return (s==null?'':String(s)).replace(/[&<>"]/g,function(m){
+  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m];});}
+function toast(msg){var t=document.createElement('div');t.className='toast';t.textContent=msg;
+  document.body.appendChild(t);setTimeout(function(){t.remove();},1600);}
+
+// ---------- 图片压缩为 dataURL（限制尺寸，便于存储/导出）----------
+function fileToDataUrl(file,cb){
+  var reader=new FileReader();
+  reader.onload=function(){
+    var img=new Image();
+    img.onload=function(){
+      var max=1000,w=img.width,h=img.height;
+      if(w>max||h>max){var r=Math.min(max/w,max/h);w=Math.round(w*r);h=Math.round(h*r);}
+      var c=document.createElement('canvas');c.width=w;c.height=h;
+      c.getContext('2d').drawImage(img,0,0,w,h);
+      try{cb(c.toDataURL('image/jpeg',0.82));}catch(e){cb(reader.result);}
+    };
+    img.onerror=function(){cb(reader.result);};
+    img.src=reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+// ---------- 菜主（管理）视图 ----------
+var state={activeCat:'',editing:null,form:null,cart:{}};
+
+function renderOwner(){
+  var list=getRecipes();
+  var html='';
+  html+='<div class="topbar"><div class="brand"><div class="logo">🥕</div><div>大人请点餐</div></div>'
+    +'<div class="sub">'+OWNER+'的私房菜 · 分类菜谱 + 照片点单</div>'
+    +'<div class="nav"><button class="active">我的菜谱</button>'
+    +'<button onclick="showPreview()">点单预览</button></div></div>';
+  html+='<div class="hero">📤 做好菜谱后，点右下角「导出点单页」会生成一个<b>自带照片的网页文件</b>，'
+    +'通过微信发给好友；好友打开即可点菜、复制订单发回给你。无需服务器、无需云开发。</div>';
+  html+='<div class="tabs" id="tabs"></div>';
+  html+='<div id="list"></div>';
+  document.getElementById('app').innerHTML=html;
+  renderTabs();
+  renderList();
+}
+
+function renderTabs(){
+  var box=document.getElementById('tabs');
+  var all='<div class="tab'+(state.activeCat===''?' active':'')+'" onclick="pickCat(\'\')">全部</div>';
+  CATEGORIES.forEach(function(c){
+    all+='<div class="tab'+(state.activeCat===c.key?' active':'')+'" onclick="pickCat(\''+c.key+'\')">'+c.emoji+' '+esc(c.name)+'</div>';
+  });
+  box.innerHTML=all;
+}
+function pickCat(key){state.activeCat=key;renderTabs();renderList();}
+
+function renderList(){
+  var list=getRecipes();
+  if(state.activeCat)list=list.filter(function(r){return r.category===state.activeCat;});
+  var box=document.getElementById('list');
+  if(!list.length){box.innerHTML='<div class="empty">这个分类还没有菜，点右下角 + 添加一道吧 🥕</div>';return;}
+  var html='';
+  list.forEach(function(r){
+    var c=catOf(r.category);
+    var thumb=r.image
+      ? '<div class="thumb"><img src="'+r.image+'" alt=""></div>'
+      : '<div class="thumb">'+(r.emoji||'🍽️')+'</div>';
+    html+='<div class="card">'+thumb
+      +'<div class="info"><div class="name">'+(r.emoji||'🍽️')+' '+esc(r.name)+'</div>'
+      +'<div class="desc">'+esc(r.desc||'')+'</div>'
+      +'<div class="cat">'+(c?c.emoji+' '+c.name:'')+'</div></div>'
+      +'<div class="ops"><button onclick="openEdit(\''+r.id+'\')">编辑</button>'
+      +'<button class="del" onclick="removeRecipe(\''+r.id+'\')">删除</button></div></div>';
+  });
+  box.innerHTML=html;
+}
+
+function fab(){
+  // 浮动按钮（每次渲染 owner 时挂载）
+  var old=document.getElementById('fab');if(old)old.remove();
+  var f=document.createElement('div');f.id='fab';f.className='fab';
+  f.innerHTML='<button class="export" onclick="exportFriend()">导出点单页</button>'
+    +'<button class="add" onclick="openAdd()">+ 添加菜品</button>';
+  document.body.appendChild(f);
+}
+
+function openAdd(){
+  state.editing=null;
+  state.form={id:'',emoji:'🍽️',name:'',desc:'',category:CATEGORIES[0].key,image:''};
+  showForm();
+}
+function openEdit(id){
+  var r=getRecipes().filter(function(x){return x.id===id;})[0];if(!r)return;
+  state.editing=id;
+  state.form={id:r.id,emoji:r.emoji||'🍽️',name:r.name,desc:r.desc||'',category:r.category,image:r.image||''};
+  showForm();
+}
+function showForm(){
+  var f=state.form;
+  var mask=document.createElement('div');mask.className='mask';mask.id='mask';
+  var emojis=['🍅','🥩','🍗','🥬','🥔','🍲','🍜','🍚','🍤','🐟','🍳','🥗','🍱','🍛','🍝','🥘','🍕','🍔'];
+  var er=emojis.map(function(e){return '<span class="'+(e===f.emoji?'on':'')+'" onclick="pickEmoji(\''+e+'\')">'+e+'</span>';}).join('');
+  var cr=CATEGORIES.map(function(c){return '<span class="'+(c.key===f.category?'on':'')+'" onclick="pickCatForm(\''+c.key+'\')">'+c.emoji+' '+esc(c.name)+'</span>';}).join('');
+  var imgHtml=f.image?'<img src="'+f.image+'" alt=""><div style="margin-top:8px"><button type="button" onclick="clearImg()">移除图片</button></div>':'';
+  mask.innerHTML='<div class="sheet"><h3>'+(state.editing?'编辑菜品':'添加菜品')+'</h3>'
+    +'<div class="field"><label>照片（可选）</label><div class="upload" onclick="chooseImg()">'
+    +'<div>点击上传照片 📷</div>'+imgHtml+'</div><input type="file" id="file" accept="image/*" hidden></div>'
+    +'<div class="field"><label>图标</label><div class="emoji-row">'+er+'</div></div>'
+    +'<div class="field"><label>菜名</label><input type="text" id="f_name" value="'+esc(f.name)+'" placeholder="例如：红烧肉"></div>'
+    +'<div class="field"><label>一句话简介</label><textarea id="f_desc" placeholder="例如：肥而不腻，入口即化">'+esc(f.desc)+'</textarea></div>'
+    +'<div class="field"><label>分类</label><div class="cat-row">'+cr+'</div></div>'
+    +'<div class="sheet-ops"><button class="cancel" onclick="closeForm()">取消</button>'
+    +'<button class="save" onclick="saveForm()">保存</button></div></div>';
+  document.body.appendChild(mask);
+  mask.addEventListener('click',function(e){if(e.target===mask)closeForm();});
+  document.getElementById('file').addEventListener('change',function(e){
+    var file=e.target.files[0];if(!file)return;
+    fileToDataUrl(file,function(url){state.form.image=url;showForm();});
+  });
+}
+function pickEmoji(e){state.form.emoji=e;showForm();}
+function pickCatForm(k){state.form.category=k;showForm();}
+function clearImg(){state.form.image='';showForm();}
+function chooseImg(){document.getElementById('file').click();}
+function closeForm(){var m=document.getElementById('mask');if(m)m.remove();}
+function saveForm(){
+  var f=state.form;
+  f.name=document.getElementById('f_name').value.trim();
+  f.desc=document.getElementById('f_desc').value.trim();
+  if(!f.name){toast('菜名不能为空 🥕');return;}
+  var list=getRecipes();
+  if(state.editing){
+    list=list.map(function(r){return r.id===state.editing?Object.assign({},r,f):r;});
+  }else{
+    f.id=genId();list.push(Object.assign({},f));
+  }
+  saveRecipes(list);closeForm();renderList();toast('已保存 🥕');
+}
+function removeRecipe(id){
+  if(!confirm('确定删除这道菜？'))return;
+  saveRecipes(getRecipes().filter(function(r){return r.id!==id;}));
+  renderList();toast('已删除');
+}
+
+// ---------- 点单（好友）视图：可被导出为独立文件 ----------
+function renderFriend(menu){
+  var cart={};
+  function catName(k){var c=catOf(k);return c?c.emoji+' '+c.name:'';}
+  function build(){
+    var html='<div class="topbar"><div class="brand"><div class="logo">🥕</div><div>'+OWNER+'的菜单</div></div>'
+      +'<div class="sub">选好菜，点底部「复制订单」发回给'+OWNER+'</div></div>';
+    html+='<div class="tabs" id="ftabs"></div><div id="flist"></div>';
+    html+='<div class="orderbar" id="obar"><span class="cnt" id="ocnt">已选 0 份</span>'
+      +'<button onclick="copyOrder()">复制订单</button></div>';
+    document.getElementById('app').innerHTML=html;
+    var tabs='<div class="tab'+(state.activeCat===''?' active':'')+'" onclick="fpick(\'\')">全部</div>';
+    CATEGORIES.forEach(function(c){tabs+='<div class="tab'+(state.activeCat===c.key?' active':'')+'" onclick="fpick(\''+c.key+'\')">'+c.emoji+' '+esc(c.name)+'</div>';});
+    document.getElementById('ftabs').innerHTML=tabs;
+    var list=menu.slice();
+    if(state.activeCat)list=list.filter(function(r){return r.category===state.activeCat;});
+    var lh='';
+    list.forEach(function(r){
+      var thumb=r.image?'<div class="thumb"><img src="'+r.image+'" alt=""></div>':'<div class="thumb">'+(r.emoji||'🍽️')+'</div>';
+      var q=cart[r.id]||0;
+      lh+='<div class="card">'+thumb+'<div class="info"><div class="name">'+(r.emoji||'🍽️')+' '+esc(r.name)+'</div>'
+        +'<div class="desc">'+esc(r.desc||'')+'</div><div class="cat">'+(catName(r.category))+'</div></div>'
+        +'<div class="stepper"><button onclick="fminus(\''+r.id+'\')">−</button>'
+        +'<span class="qty">'+q+'</span><button onclick="fplus(\''+r.id+'\')">+</button></div></div>';
+    });
+    document.getElementById('flist').innerHTML=lh||'<div class="empty">这个分类还没有菜</div>';
+    var total=0;Object.keys(cart).forEach(function(k){total+=cart[k];});
+    document.getElementById('ocnt').textContent='已选 '+total+' 份';
+  }
+  window.fpick=function(k){state.activeCat=k;build();};
+  window.fplus=function(id){cart[id]=(cart[id]||0)+1;build();};
+  window.fminus=function(id){if(!cart[id])return;cart[id]-=1;if(cart[id]<=0)delete cart[id];build();};
+  window.copyOrder=function(){
+    var items=menu.filter(function(r){return cart[r.id];}).map(function(r){return {name:r.name,emoji:r.emoji||'🍽️',qty:cart[r.id]};});
+    if(!items.length){toast('还没选菜哦 🥕');return;}
+    var lines=['🥕 来自'+OWNER+'的点单 🥕'];
+    var total=0;
+    items.forEach(function(it,i){lines.push((i+1)+'. '+it.emoji+' '+it.name+' ×'+it.qty);total+=it.qty;});
+    lines.push('合计：'+total+' 份');
+    lines.push('—— 以上请'+OWNER+'帮我安排，谢谢！🥕');
+    var text=lines.join('\n');
+    function done(){toast('订单已复制，去微信粘贴发回即可 🥕');}
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done,function(){fallback(text);});
+    }else{fallback(text);}
+    function fallback(t){
+      var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();
+      try{document.execCommand('copy');done();}catch(e){toast('复制失败，请手动选择');}
+      ta.remove();
+    }
+  };
+  build();
+}
+
+function showPreview(){state.activeCat='';renderFriend(getRecipes());}
+
+// ---------- 导出独立点单页 ----------
+function download(text,filename){
+  var blob=new Blob([text],{type:'text/html;charset=utf-8'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;
+  document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},2000);
+}
+function exportFriend(){
+  var recipes=getRecipes();
+  if(!recipes.length){toast('先添加几道菜再导出哦');return;}
+  var css=document.getElementById('appcss').textContent;
+  // 把渲染点单页所需的辅助函数一并打进导出文件，避免好友打开报错
+  var helpers=catOf.toString()+'\n'+esc.toString()+'\n'+toast.toString();
+  var fn=renderFriend.toString();
+  var doc='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">'
+    +'<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">'
+    +'<title>'+OWNER+'的菜单 🥕</title><style>'+css+'</style></head><body><div id="app"></div>'
+    +'<script>var CATEGORIES='+JSON.stringify(CATEGORIES)+';var OWNER='+JSON.stringify(OWNER)+';'
+    +'var state={activeCat:""};'+helpers+'\n'+fn+';renderFriend('+JSON.stringify(recipes)+');<\/script>'
+    +'</body></html>';
+  download(doc,'大人请点餐-点单页.html');
+  toast('已生成点单页，去微信发给好友吧 🥕');
+}
+
+// ---------- 启动 ----------
+(function(){
+  // 若是被导出的点单页，则直接进入点单模式
+  if(window.__FRIEND__){
+    state.activeCat='';renderFriend(window.__MENU__||[]);return;
+  }
+  renderOwner();fab();
+})();
+</script>
+</body>
+</html>
